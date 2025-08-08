@@ -1,0 +1,1201 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard de ODS - AxionLab</title>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://d3js.org/d3.v7.min.js"></script>
+    <style>
+        :root {
+            --primary-color: #2c3e50;
+            --secondary-color: #3498db;
+            --background-color: #f5f7fa;
+            --card-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+            --transition-speed: 0.3s;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Montserrat', sans-serif;
+            background-color: var(--background-color);
+            color: var(--primary-color);
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 20px;
+        }
+
+        header {
+            background-color: var(--primary-color);
+            color: white;
+            padding: 2rem 0;
+            text-align: center;
+            box-shadow: var(--card-shadow);
+            position: relative;
+        }
+
+        .back-button {
+            position: absolute;
+            left: 20px;
+            top: 50%;
+            transform: translateY(-50%);
+            background-color: rgba(255, 255, 255, 0.2);
+            color: white;
+            border: none;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: background-color var(--transition-speed), transform var(--transition-speed);
+        }
+
+        .back-button:hover {
+            background-color: rgba(255, 255, 255, 0.3);
+            transform: translateY(-50%) scale(1.1);
+        }
+
+        .back-button i {
+            font-size: 1.5rem;
+        }
+
+        .header-text {
+            text-align: center;
+        }
+
+        .main-title {
+            font-size: 2.4rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+        }
+
+        .subtitle {
+            font-size: 1.25rem;
+            font-weight: 400;
+            opacity: 0.9;
+        }
+
+        main {
+            padding: 2rem 0;
+        }
+
+        .filters {
+            background-color: white;
+            border-radius: 8px;
+            padding: 1.5rem;
+            margin-bottom: 2rem;
+            box-shadow: var(--card-shadow);
+        }
+
+        .filters h2 {
+            margin-bottom: 1rem;
+            color: var(--primary-color);
+        }
+
+        .filter-container {
+            display: flex;
+            gap: 2rem;
+            flex-wrap: wrap;
+        }
+
+        .filter-group {
+            flex: 1;
+            min-width: 200px;
+        }
+
+        .filter-group label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 500;
+        }
+
+        .filter-group select {
+            width: 100%;
+            padding: 0.75rem;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            background-color: white;
+            font-size: 1rem;
+            transition: border-color var(--transition-speed);
+        }
+
+        .filter-group select:focus {
+            outline: none;
+            border-color: var(--secondary-color);
+        }
+
+        .dashboard {
+            margin-bottom: 2rem;
+        }
+
+        .dashboard h2 {
+            margin-bottom: 1.5rem;
+            color: var(--primary-color);
+        }
+
+        .ods-cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+            gap: 1.5rem;
+        }
+
+        .ods-card {
+            background-color: white;
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: var(--card-shadow);
+            transition: transform var(--transition-speed), box-shadow var(--transition-speed);
+            cursor: pointer;
+        }
+
+        .ods-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 6px 12px rgba(0, 0, 0, 0.15);
+        }
+
+        .ods-card-header {
+            padding: 1rem;
+            text-align: center;
+            position: relative;
+        }
+
+        .ods-card-header img {
+            width: 80px;
+            height: 80px;
+            object-fit: contain;
+        }
+
+        .ods-card-body {
+            padding: 1rem;
+        }
+
+        .ods-card-title {
+            font-size: 1.1rem;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+            text-align: center;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .ods-title-icon {
+            width: 24px;
+            height: 24px;
+            margin-right: 8px;
+        }
+
+        .ods-card-progress {
+            margin-top: 1rem;
+        }
+
+        .progress-bar {
+            height: 10px;
+            background-color: #eee;
+            border-radius: 5px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            border-radius: 5px;
+            transition: width 1s ease-in-out;
+        }
+
+        .progress-text {
+            text-align: right;
+            font-size: 0.9rem;
+            margin-top: 0.25rem;
+        }
+
+        .ods-card-stats {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 1rem;
+            font-size: 0.9rem;
+        }
+
+        .chart-container {
+            background-color: white;
+            border-radius: 8px;
+            padding: 1.5rem;
+            margin-bottom: 2rem;
+            box-shadow: var(--card-shadow);
+        }
+
+        .chart-title {
+            margin-bottom: 1rem;
+            color: var(--primary-color);
+            text-align: center;
+        }
+
+        .chart-wrapper {
+            position: relative;
+            width: 100%;
+            height: 400px;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal-content {
+            background-color: white;
+            border-radius: 8px;
+            width: 90%;
+            max-width: 800px;
+            max-height: 90vh;
+            overflow-y: auto;
+            position: relative;
+            padding: 2rem;
+        }
+
+        .close-button {
+            position: absolute;
+            top: 1rem;
+            right: 1rem;
+            font-size: 1.5rem;
+            cursor: pointer;
+            color: #777;
+            transition: color var(--transition-speed);
+        }
+
+        .close-button:hover {
+            color: var(--primary-color);
+        }
+
+        .modal-header {
+            display: flex;
+            align-items: center;
+            margin-bottom: 1.5rem;
+        }
+
+        .modal-header img {
+            width: 100px;
+            height: 100px;
+            object-fit: contain;
+            margin-right: 1.5rem;
+        }
+
+        .modal-title {
+            font-size: 1.8rem;
+            font-weight: 600;
+        }
+
+        .modal-description {
+            margin-bottom: 1.5rem;
+            color: #555;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .stat-item {
+            background-color: #f9f9f9;
+            border-radius: 6px;
+            padding: 1rem;
+            text-align: center;
+        }
+
+        .stat-value {
+            display: block;
+            font-size: 1.8rem;
+            font-weight: 600;
+            color: var(--secondary-color);
+        }
+
+        .stat-label {
+            font-size: 0.9rem;
+            color: #666;
+        }
+
+        .projects-list {
+            margin-top: 1.5rem;
+        }
+
+        .project-item {
+            background-color: #f9f9f9;
+            border-radius: 6px;
+            padding: 1rem;
+            margin-bottom: 1rem;
+        }
+
+        .project-item h3 {
+            margin-bottom: 0.5rem;
+            color: var(--primary-color);
+        }
+
+        .project-type {
+            display: inline-block;
+            padding: 0.25rem 0.75rem;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 500;
+            margin-bottom: 0.5rem;
+        }
+
+        .type-adelantado {
+            background-color: #d4edda;
+            color: #155724;
+        }
+
+        .type-asesorado {
+            background-color: #d1ecf1;
+            color: #0c5460;
+        }
+
+        .type-mentoría {
+            background-color: #fff3cd;
+            color: #856404;
+        }
+
+        .project-details {
+            margin-top: 1rem;
+        }
+
+        .project-info {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 0.5rem;
+            font-size: 0.9rem;
+        }
+
+        footer {
+            background-color: var(--primary-color);
+            color: white;
+            text-align: center;
+            padding: 1.5rem 0;
+            margin-top: 2rem;
+        }
+
+        /* Estilos para el gráfico */
+        .chart-bar {
+            transition: opacity 0.3s;
+        }
+
+        .chart-bar:hover {
+            opacity: 0.8;
+            cursor: pointer;
+        }
+
+        .chart-label {
+            font-size: 12px;
+            text-anchor: middle;
+        }
+
+        .axis-label {
+            font-size: 14px;
+            font-weight: 500;
+        }
+
+        .tooltip {
+            position: absolute;
+            text-align: center;
+            padding: 8px;
+            font-size: 12px;
+            background: rgba(0, 0, 0, 0.8);
+            color: white;
+            border-radius: 4px;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+
+        @media (max-width: 768px) {
+            .filter-container {
+                flex-direction: column;
+                gap: 1rem;
+            }
+            
+            .ods-cards {
+                grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            }
+            
+            .modal-content {
+                width: 95%;
+                padding: 1.5rem;
+            }
+            
+            .modal-header {
+                flex-direction: column;
+                text-align: center;
+            }
+            
+            .modal-header img {
+                margin-right: 0;
+                margin-bottom: 1rem;
+            }
+            
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .project-info {
+                flex-direction: column;
+                gap: 0.5rem;
+            }
+            
+            .chart-wrapper {
+                height: 300px;
+            }
+            
+            .main-title {
+                font-size: 2rem;
+            }
+            
+            .subtitle {
+                font-size: 1rem;
+            }
+            
+            .axis-label {
+                font-size: 12px;
+            }
+            
+            .chart-label {
+                font-size: 10px;
+            }
+            
+            .back-button {
+                width: 40px;
+                height: 40px;
+                left: 15px;
+            }
+            
+            .back-button i {
+                font-size: 1.2rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="container">
+            <button class="back-button" onclick="goToIndex()" title="Regresar al inicio">
+                <i class="fas fa-arrow-left"></i>
+            </button>
+            <div class="header-text">
+                <h1 class="main-title">Monitoreo de proyectos de AxionLab</h1>
+                <p class="subtitle">Dashboard de Objetivos de Desarrollo Sostenible</p>
+            </div>
+        </div>
+    </header>
+
+    <main class="container">
+        <section class="filters">
+            <h2>Filtros</h2>
+            <div class="filter-container">
+                <div class="filter-group">
+                    <label for="project-type">Tipo de Proyecto:</label>
+                    <select id="project-type">
+                        <option value="todos">Todos</option>
+                        <option value="adelantado">Adelantado</option>
+                        <option value="asesorado">Asesorado</option>
+                        <option value="mentoría">Mentoría</option>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <label for="ods-filter">ODS:</label>
+                    <select id="ods-filter">
+                        <option value="todos">Todos</option>
+                    </select>
+                </div>
+            </div>
+        </section>
+
+        <section class="dashboard">
+            <h2>ODS en Proyectos de AxionLab</h2>
+            <div id="ods-cards" class="ods-cards"></div>
+        </section>
+
+        <section class="chart-container">
+            <h2 class="chart-title">Resumen de Progreso por ODS</h2>
+            <div class="chart-wrapper">
+                <div id="summary-chart"></div>
+            </div>
+        </section>
+
+        <section id="detail-modal" class="modal">
+            <div class="modal-content">
+                <span class="close-button">&times;</span>
+                <div id="modal-body"></div>
+            </div>
+        </section>
+    </main>
+
+    <footer>
+        <div class="container">
+            <p>© 2023 AxionLab - Todos los derechos reservados</p>
+        </div>
+    </footer>
+
+    <script>
+        // Datos ficticios para los proyectos y ODS
+        const data = {
+            proyectos: [
+                {
+                    id: 1,
+                    nombre: "Proyecto de Energía Solar",
+                    tipo: "adelantado",
+                    ods: [7, 13],
+                    descripcion: "Implementación de paneles solares en comunidades rurales para garantizar acceso a energía asequible y no contaminante.",
+                    progreso: 85,
+                    ubicacion: "España",
+                    beneficiarios: 5000
+                },
+                {
+                    id: 2,
+                    nombre: "Programa de Educación Digital",
+                    tipo: "asesorado",
+                    ods: [4, 9],
+                    descripcion: "Formación en habilidades digitales para jóvenes en situación de vulnerabilidad.",
+                    progreso: 65,
+                    ubicacion: "México",
+                    beneficiarios: 1200
+                },
+                {
+                    id: 3,
+                    nombre: "Iniciativa de Agua Limpia",
+                    tipo: "mentoría",
+                    ods: [6, 3],
+                    descripcion: "Instalación de sistemas de purificación de agua en comunidades sin acceso a agua potable.",
+                    progreso: 45,
+                    ubicacion: "Colombia",
+                    beneficiarios: 3000
+                },
+                {
+                    id: 4,
+                    nombre: "Emprendimiento Sostenible",
+                    tipo: "adelantado",
+                    ods: [8, 12],
+                    descripcion: "Programa de apoyo a emprendedores con modelos de negocio sostenibles y economía circular.",
+                    progreso: 70,
+                    ubicacion: "Argentina",
+                    beneficiarios: 800
+                },
+                {
+                    id: 5,
+                    nombre: "Reforestación Urbana",
+                    tipo: "asesorado",
+                    ods: [11, 15],
+                    descripcion: "Proyecto de reforestación en áreas urbanas para mejorar la calidad del aire y la biodiversidad.",
+                    progreso: 55,
+                    ubicacion: "Chile",
+                    beneficiarios: 10000
+                },
+                {
+                    id: 6,
+                    nombre: "Igualdad de Género en el Trabajo",
+                    tipo: "mentoría",
+                    ods: [5, 8],
+                    descripcion: "Programa de capacitación y sensibilización para promover la igualdad de género en el entorno laboral.",
+                    progreso: 40,
+                    ubicacion: "Perú",
+                    beneficiarios: 1500
+                }
+            ],
+            ods: [
+                {
+                    id: 1,
+                    nombre: "Fin de la pobreza",
+                    descripcion: "Poner fin a la pobreza en todas sus formas en todo el mundo.",
+                    icono: "https://raw.githubusercontent.com/UNDP-Data/Oddly-Social/master/1.png",
+                    color: "#e5243b",
+                    iconClass: "fa-hand-holding-heart"
+                },
+                {
+                    id: 2,
+                    nombre: "Hambre cero",
+                    descripcion: "Poner fin al hambre, lograr la seguridad alimentaria y la mejora de la nutrición y promover la agricultura sostenible.",
+                    icono: "https://raw.githubusercontent.com/UNDP-Data/Oddly-Social/master/2.png",
+                    color: "#DDA63A",
+                    iconClass: "fa-utensils"
+                },
+                {
+                    id: 3,
+                    nombre: "Salud y bienestar",
+                    descripcion: "Garantizar una vida sana y promover el bienestar para todos en todas las edades.",
+                    icono: "https://raw.githubusercontent.com/UNDP-Data/Oddly-Social/master/3.png",
+                    color: "#4C9F38",
+                    iconClass: "fa-heartbeat"
+                },
+                {
+                    id: 4,
+                    nombre: "Educación de calidad",
+                    descripcion: "Garantizar una educación inclusiva, equitativa y de calidad y promover oportunidades de aprendizaje durante toda la vida para todos.",
+                    icono: "https://raw.githubusercontent.com/UNDP-Data/Oddly-Social/master/4.png",
+                    color: "#C5192D",
+                    iconClass: "fa-book"
+                },
+                {
+                    id: 5,
+                    nombre: "Igualdad de género",
+                    descripcion: "Lograr la igualdad entre los géneros y empoderar a todas las mujeres y niñas.",
+                    icono: "https://raw.githubusercontent.com/UNDP-Data/Oddly-Social/master/5.png",
+                    color: "#FF3A21",
+                    iconClass: "fa-venus-mars"
+                },
+                {
+                    id: 6,
+                    nombre: "Agua limpia y saneamiento",
+                    descripcion: "Garantizar la disponibilidad de agua y su gestión sostenible y el saneamiento para todos.",
+                    icono: "https://raw.githubusercontent.com/UNDP-Data/Oddly-Social/master/6.png",
+                    color: "#26BDE2",
+                    iconClass: "fa-tint"
+                },
+                {
+                    id: 7,
+                    nombre: "Energía asequible y no contaminante",
+                    descripcion: "Garantizar el acceso a una energía asequible, segura, sostenible y moderna para todos.",
+                    icono: "https://raw.githubusercontent.com/UNDP-Data/Oddly-Social/master/7.png",
+                    color: "#FCC30B",
+                    iconClass: "fa-bolt"
+                },
+                {
+                    id: 8,
+                    nombre: "Trabajo decente y crecimiento económico",
+                    descripcion: "Promover el crecimiento económico sostenido, inclusivo y sostenible, el empleo pleno y productivo y el trabajo decente para todos.",
+                    icono: "https://raw.githubusercontent.com/UNDP-Data/Oddly-Social/master/8.png",
+                    color: "#A21942",
+                    iconClass: "fa-briefcase"
+                },
+                {
+                    id: 9,
+                    nombre: "Industria, innovación e infraestructura",
+                    descripcion: "Construir infraestructuras resilientes, promover la industrialización inclusiva y sostenible y fomentar la innovación.",
+                    icono: "https://raw.githubusercontent.com/UNDP-Data/Oddly-Social/master/9.png",
+                    color: "#FD6925",
+                    iconClass: "fa-cogs"
+                },
+                {
+                    id: 10,
+                    nombre: "Reducción de las desigualdades",
+                    descripcion: "Reducir la desigualdad en y entre los países.",
+                    icono: "https://raw.githubusercontent.com/UNDP-Data/Oddly-Social/master/10.png",
+                    color: "#DD1367",
+                    iconClass: "fa-balance-scale"
+                },
+                {
+                    id: 11,
+                    nombre: "Ciudades y comunidades sostenibles",
+                    descripcion: "Lograr que las ciudades y los asentamientos humanos sean inclusivos, seguros, resilientes y sostenibles.",
+                    icono: "https://raw.githubusercontent.com/UNDP-Data/Oddly-Social/master/11.png",
+                    color: "#FD9D24",
+                    iconClass: "fa-city"
+                },
+                {
+                    id: 12,
+                    nombre: "Producción y consumo responsables",
+                    descripcion: "Garantizar modalidades de consumo y producción sostenibles.",
+                    icono: "https://raw.githubusercontent.com/UNDP-Data/Oddly-Social/master/12.png",
+                    color: "#CF8D2A",
+                    iconClass: "fa-recycle"
+                },
+                {
+                    id: 13,
+                    nombre: "Acción por el clima",
+                    descripcion: "Adoptar medidas urgentes para combatir el cambio climático y sus efectos.",
+                    icono: "https://raw.githubusercontent.com/UNDP-Data/Oddly-Social/master/13.png",
+                    color: "#3F7E44",
+                    iconClass: "fa-thermometer-half"
+                },
+                {
+                    id: 14,
+                    nombre: "Vida submarina",
+                    descripcion: "Conservar y utilizar en forma sostenible los océanos, los mares y los recursos marinos para el desarrollo sostenible.",
+                    icono: "https://raw.githubusercontent.com/UNDP-Data/Oddly-Social/master/14.png",
+                    color: "#0A97D9",
+                    iconClass: "fa-fish"
+                },
+                {
+                    id: 15,
+                    nombre: "Vida de ecosistemas terrestres",
+                    descripcion: "Proteger, restablecer y promover el uso sostenible de los ecosistemas terrestres, gestionar los bosques de forma sostenible, luchar contra la desertificación, detener e invertir la degradación de las tierras y detener la pérdida de biodiversidad.",
+                    icono: "https://raw.githubusercontent.com/UNDP-Data/Oddly-Social/master/15.png",
+                    color: "#56C02B",
+                    iconClass: "fa-tree"
+                },
+                {
+                    id: 16,
+                    nombre: "Paz, justicia e instituciones sólidas",
+                    descripcion: "Promover sociedades pacíficas e inclusivas para el desarrollo sostenible, facilitar el acceso a la justicia para todos y construir a todos los niveles instituciones eficaces e inclusivas que rindan cuentas.",
+                    icono: "https://raw.githubusercontent.com/UNDP-Data/Oddly-Social/master/16.png",
+                    color: "#00689D",
+                    iconClass: "fa-dove"
+                },
+                {
+                    id: 17,
+                    nombre: "Alianzas para lograr los objetivos",
+                    descripcion: "Fortalecer los medios de ejecución y revitalizar la Alianza Mundial para el Desarrollo Sostenible.",
+                    icono: "https://raw.githubusercontent.com/UNDP-Data/Oddly-Social/master/17.png",
+                    color: "#19486A",
+                    iconClass: "fa-handshake"
+                }
+            ]
+        };
+
+        // Variables globales
+        let filteredData = [...data.proyectos];
+        let currentODSFilter = "todos";
+        let currentProjectTypeFilter = "todos";
+        let chartData = [];
+        let resizeTimeout;
+
+        // Función para cargar datos externos (en este caso, usamos los datos ficticios)
+        function loadData() {
+            return new Promise((resolve) => {
+                // Simulamos una carga asíncrona de datos
+                setTimeout(() => {
+                    resolve(data);
+                }, 500);
+            });
+        }
+
+        // Función para inicializar el dashboard
+        async function initDashboard() {
+            // Cargar datos
+            const dashboardData = await loadData();
+            
+            // Poblar el filtro de ODS
+            populateODSFilter(dashboardData.ods);
+            
+            // Renderizar las tarjetas de ODS
+            renderODSCards(dashboardData.ods, dashboardData.proyectos);
+            
+            // Renderizar el gráfico de resumen
+            renderSummaryChart(dashboardData.ods, dashboardData.proyectos);
+            
+            // Configurar los event listeners
+            setupEventListeners();
+        }
+
+        // Función para regresar al index
+        function goToIndex() {
+            window.location.href = "index.html";
+        }
+
+        // Función para poblar el filtro de ODS
+        function populateODSFilter(odsList) {
+            const odsFilter = document.getElementById('ods-filter');
+            
+            odsList.forEach(ods => {
+                const option = document.createElement('option');
+                option.value = ods.id;
+                option.textContent = `${ods.id}. ${ods.nombre}`;
+                odsFilter.appendChild(option);
+            });
+        }
+
+        // Función para renderizar las tarjetas de ODS
+        function renderODSCards(odsList, proyectos) {
+            const container = document.getElementById('ods-cards');
+            container.innerHTML = '';
+            
+            // Calcular estadísticas para cada ODS
+            const odsStats = calculateODSStats(odsList, proyectos);
+            
+            // Crear tarjetas para cada ODS
+            odsList.forEach(ods => {
+                const stats = odsStats[ods.id];
+                const card = createODSCard(ods, stats);
+                container.appendChild(card);
+            });
+        }
+
+        // Función para calcular estadísticas de ODS
+        function calculateODSStats(odsList, proyectos) {
+            const stats = {};
+            
+            // Inicializar estadísticas para cada ODS
+            odsList.forEach(ods => {
+                stats[ods.id] = {
+                    totalProyectos: 0,
+                    progresoPromedio: 0,
+                    totalBeneficiarios: 0,
+                    proyectos: []
+                };
+            });
+            
+            // Calcular estadísticas basadas en los proyectos
+            proyectos.forEach(proyecto => {
+                proyecto.ods.forEach(odsId => {
+                    if (stats[odsId]) {
+                        stats[odsId].totalProyectos++;
+                        stats[odsId].progresoPromedio += proyecto.progreso;
+                        stats[odsId].totalBeneficiarios += proyecto.beneficiarios;
+                        stats[odsId].proyectos.push(proyecto);
+                    }
+                });
+            });
+            
+            // Calcular promedios
+            Object.keys(stats).forEach(odsId => {
+                const stat = stats[odsId];
+                if (stat.totalProyectos > 0) {
+                    stat.progresoPromedio = Math.round(stat.progresoPromedio / stat.totalProyectos);
+                }
+            });
+            
+            return stats;
+        }
+
+        // Función para crear una tarjeta de ODS
+        function createODSCard(ods, stats) {
+            const card = document.createElement('div');
+            card.className = 'ods-card';
+            card.dataset.odsId = ods.id;
+            
+            // Crear el contenido de la tarjeta
+            card.innerHTML = `
+                <div class="ods-card-header" style="background-color: ${ods.color}20;">
+                    <img src="${ods.icono}" alt="${ods.nombre}">
+                </div>
+                <div class="ods-card-body">
+                    <h3 class="ods-card-title">
+                        <i class="fas ${ods.iconClass} ods-title-icon" style="color: ${ods.color};"></i>
+                        ${ods.id}. ${ods.nombre}
+                    </h3>
+                    <div class="ods-card-progress">
+                        <div class="progress-bar">
+                            <div class="progress-fill" style="width: 0%; background-color: ${ods.color};"></div>
+                        </div>
+                        <div class="progress-text">${stats.progresoPromedio}%</div>
+                    </div>
+                    <div class="ods-card-stats">
+                        <span>Proyectos: ${stats.totalProyectos}</span>
+                        <span>Beneficiarios: ${formatNumber(stats.totalBeneficiarios)}</span>
+                    </div>
+                </div>
+            `;
+            
+            // Agregar evento de clic
+            card.addEventListener('click', () => showODSDetail(ods, stats));
+            
+            // Animación de la barra de progreso
+            setTimeout(() => {
+                const progressFill = card.querySelector('.progress-fill');
+                progressFill.style.width = `${stats.progresoPromedio}%`;
+            }, 100);
+            
+            return card;
+        }
+
+        // Función para formatear números
+        function formatNumber(num) {
+            if (num >= 1000000) {
+                return (num / 1000000).toFixed(1) + 'M';
+            } else if (num >= 1000) {
+                return (num / 1000).toFixed(1) + 'K';
+            }
+            return num.toString();
+        }
+
+        // Función para mostrar detalles de un ODS
+        function showODSDetail(ods, stats) {
+            const modal = document.getElementById('detail-modal');
+            const modalBody = document.getElementById('modal-body');
+            
+            // Crear el contenido del modal
+            modalBody.innerHTML = `
+                <div class="modal-header">
+                    <img src="${ods.icono}" alt="${ods.nombre}">
+                    <h2 class="modal-title">
+                        <i class="fas ${ods.iconClass}" style="color: ${ods.color}; margin-right: 10px;"></i>
+                        ${ods.id}. ${ods.nombre}
+                    </h2>
+                </div>
+                <p class="modal-description">${ods.descripcion}</p>
+                
+                <div class="ods-stats">
+                    <h3>Estadísticas generales</h3>
+                    <div class="stats-grid">
+                        <div class="stat-item">
+                            <span class="stat-value">${stats.totalProyectos}</span>
+                            <span class="stat-label">Proyectos</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-value">${stats.progresoPromedio}%</span>
+                            <span class="stat-label">Progreso promedio</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-value">${formatNumber(stats.totalBeneficiarios)}</span>
+                            <span class="stat-label">Beneficiarios</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="projects-list">
+                    <h3>Proyectos relacionados</h3>
+                    ${stats.proyectos.length > 0 ? 
+                        stats.proyectos.map(proyecto => `
+                            <div class="project-item">
+                                <h3>${proyecto.nombre}</h3>
+                                <span class="project-type type-${proyecto.tipo}">${proyecto.tipo.charAt(0).toUpperCase() + proyecto.tipo.slice(1)}</span>
+                                <p>${proyecto.descripcion}</p>
+                                <div class="project-details">
+                                    <div class="project-progress">
+                                        <div class="progress-bar">
+                                            <div class="progress-fill" style="width: ${proyecto.progreso}%; background-color: ${ods.color};"></div>
+                                        </div>
+                                        <div class="progress-text">${proyecto.progreso}% completado</div>
+                                    </div>
+                                    <div class="project-info">
+                                        <span><strong>Ubicación:</strong> ${proyecto.ubicacion}</span>
+                                        <span><strong>Beneficiarios:</strong> ${formatNumber(proyecto.beneficiarios)}</span>
+                                    </div>
+                                </div>
+                            </div>
+                        `).join('') : 
+                        '<p>No hay proyectos relacionados con este ODS.</p>'
+                    }
+                </div>
+            `;
+            
+            // Mostrar el modal
+            modal.style.display = 'flex';
+        }
+
+        // Función para renderizar el gráfico de resumen
+        function renderSummaryChart(odsList, proyectos) {
+            // Calcular estadísticas para cada ODS
+            const odsStats = calculateODSStats(odsList, proyectos);
+            
+            // Preparar datos para el gráfico
+            chartData = odsList.map(ods => ({
+                id: ods.id,
+                nombre: ods.nombre,
+                progreso: odsStats[ods.id].progresoPromedio,
+                color: ods.color,
+                proyectos: odsStats[ods.id].totalProyectos,
+                beneficiarios: odsStats[ods.id].totalBeneficiarios
+            }));
+            
+            // Ordenar datos por ID de ODS
+            chartData.sort((a, b) => a.id - b.id);
+            
+            // Obtener dimensiones del contenedor
+            const container = document.getElementById('summary-chart');
+            const containerWidth = container.clientWidth;
+            const containerHeight = container.clientHeight;
+            
+            // Configuración del gráfico con márgenes responsivos
+            const isMobile = window.innerWidth <= 768;
+            const margin = {
+                top: isMobile ? 30 : 40,
+                right: isMobile ? 20 : 30,
+                bottom: isMobile ? 50 : 60,
+                left: isMobile ? 50 : 60
+            };
+            
+            const width = containerWidth - margin.left - margin.right;
+            const height = containerHeight - margin.top - margin.bottom;
+            
+            // Limpiar el gráfico existente
+            d3.select("#summary-chart").selectAll("*").remove();
+            
+            // Crear el SVG
+            const svg = d3.select("#summary-chart")
+                .append("svg")
+                .attr("width", containerWidth)
+                .attr("height", containerHeight)
+                .append("g")
+                .attr("transform", `translate(${margin.left},${margin.top})`);
+            
+            // Crear tooltip
+            const tooltip = d3.select("body").append("div")
+                .attr("class", "tooltip")
+                .style("opacity", 0);
+            
+            // Escalas
+            const x = d3.scaleBand()
+                .domain(chartData.map(d => d.id))
+                .range([0, width])
+                .padding(0.2);
+            
+            const y = d3.scaleLinear()
+                .domain([0, 100])
+                .range([height, 0]);
+            
+            // Eje X
+            const xAxis = svg.append("g")
+                .attr("transform", `translate(0,${height})`)
+                .call(d3.axisBottom(x).tickFormat(d => d));
+            
+            // Etiqueta del eje X
+            xAxis.append("text")
+                .attr("x", width / 2)
+                .attr("y", isMobile ? 40 : 50)
+                .attr("fill", "#000")
+                .attr("text-anchor", "middle")
+                .attr("class", "axis-label")
+                .text("ODS");
+            
+            // Eje Y
+            const yAxis = svg.append("g")
+                .call(d3.axisLeft(y).ticks(isMobile ? 4 : 5).tickFormat(d => d + "%"));
+            
+            // Etiqueta del eje Y
+            yAxis.append("text")
+                .attr("transform", "rotate(-90)")
+                .attr("y", -isMobile ? 35 : 40)
+                .attr("x", -height / 2)
+                .attr("fill", "#000")
+                .attr("text-anchor", "middle")
+                .attr("class", "axis-label")
+                .text("Progreso Promedio");
+            
+            // Barras
+            svg.selectAll(".chart-bar")
+                .data(chartData)
+                .enter().append("rect")
+                .attr("class", "chart-bar")
+                .attr("x", d => x(d.id))
+                .attr("y", d => y(d.progreso))
+                .attr("width", x.bandwidth())
+                .attr("height", d => height - y(d.progreso))
+                .attr("fill", d => d.color)
+                .on("mouseover", function(event, d) {
+                    tooltip.transition()
+                        .duration(200)
+                        .style("opacity", .9);
+                    tooltip.html(`
+                        <strong>${d.id}. ${d.nombre}</strong><br/>
+                        Progreso: ${d.progreso}%<br/>
+                        Proyectos: ${d.proyectos}<br/>
+                        Beneficiarios: ${formatNumber(d.beneficiarios)}
+                    `)
+                        .style("left", (event.pageX + 10) + "px")
+                        .style("top", (event.pageY - 28) + "px");
+                })
+                .on("mouseout", function() {
+                    tooltip.transition()
+                        .duration(500)
+                        .style("opacity", 0);
+                })
+                .on("click", function(event, d) {
+                    // Obtener el ODS completo
+                    const ods = data.ods.find(o => o.id === d.id);
+                    const stats = odsStats[d.id];
+                    showODSDetail(ods, stats);
+                });
+            
+            // Etiquetas de porcentaje
+            svg.selectAll(".chart-label")
+                .data(chartData)
+                .enter().append("text")
+                .attr("class", "chart-label")
+                .attr("x", d => x(d.id) + x.bandwidth() / 2)
+                .attr("y", d => y(d.progreso) - (isMobile ? 5 : 10))
+                .attr("text-anchor", "middle")
+                .style("fill", d => d.color)
+                .style("font-weight", "bold")
+                .style("font-size", isMobile ? "10px" : "12px")
+                .text(d => d.progreso + "%");
+        }
+
+        // Función para configurar los event listeners
+        function setupEventListeners() {
+            // Filtro de tipo de proyecto
+            const projectTypeFilter = document.getElementById('project-type');
+            projectTypeFilter.addEventListener('change', (e) => {
+                currentProjectTypeFilter = e.target.value;
+                applyFilters();
+            });
+            
+            // Filtro de ODS
+            const odsFilter = document.getElementById('ods-filter');
+            odsFilter.addEventListener('change', (e) => {
+                currentODSFilter = e.target.value;
+                applyFilters();
+            });
+            
+            // Botón de cierre del modal
+            const closeButton = document.querySelector('.close-button');
+            closeButton.addEventListener('click', () => {
+                document.getElementById('detail-modal').style.display = 'none';
+            });
+            
+            // Cerrar modal al hacer clic fuera del contenido
+            const modal = document.getElementById('detail-modal');
+            modal.addEventListener('click', (e) => {
+                if (e.target === modal) {
+                    modal.style.display = 'none';
+                }
+            });
+            
+            // Redimensionar gráfico al cambiar el tamaño de la ventana con debounce
+            window.addEventListener('resize', () => {
+                clearTimeout(resizeTimeout);
+                resizeTimeout = setTimeout(() => {
+                    renderSummaryChart(data.ods, filteredData);
+                }, 250);
+            });
+        }
+
+        // Función para aplicar los filtros
+        function applyFilters() {
+            // Filtrar proyectos según los filtros seleccionados
+            filteredData = data.proyectos.filter(proyecto => {
+                // Filtro por tipo de proyecto
+                if (currentProjectTypeFilter !== 'todos' && proyecto.tipo !== currentProjectTypeFilter) {
+                    return false;
+                }
+                
+                // Filtro por ODS
+                if (currentODSFilter !== 'todos' && !proyecto.ods.includes(parseInt(currentODSFilter))) {
+                    return false;
+                }
+                
+                return true;
+            });
+            
+            // Actualizar las tarjetas de ODS con los datos filtrados
+            renderODSCards(data.ods, filteredData);
+            
+            // Actualizar el gráfico de resumen con los datos filtrados
+            renderSummaryChart(data.ods, filteredData);
+        }
+
+        // Función para cargar datos externos (para uso futuro)
+        async function loadExternalData(url) {
+            try {
+                const response = await fetch(url);
+                if (!response.ok) {
+                    throw new Error('Error al cargar los datos');
+                }
+                return await response.json();
+            } catch (error) {
+                console.error('Error:', error);
+                return null;
+            }
+        }
+
+        // Inicializar el dashboard cuando el DOM esté cargado
+        document.addEventListener('DOMContentLoaded', initDashboard);
+    </script>
+</body>
+</html>
